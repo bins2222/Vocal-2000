@@ -3225,14 +3225,7 @@
         const pool = unitWords(ids), un = pool.filter(w => !isMastered(w));
         quickQuiz(un.length ? un : pool, `${state.units[Math.min(s, e)].name}~${state.units[Math.max(s, e)].name}`, document.getElementById('daysQuickMode').value, false);
       });
-      });
       document.getElementById('daysToc').addEventListener('click', (e) => {
-        const pq = e.target.closest('[data-pquiz]');
-        if (pq) {
-          const p = PARTS.find(x => x.short === pq.dataset.pquiz);
-          const pool = unitWords(p.units.map(u => u.id)), un = pool.filter(w => !isMastered(w));
-          quickQuiz(un.length ? un : pool, p.short, document.getElementById('daysQuickMode').value, false); return;
-        }
         const act = e.target.closest('[data-tact]');
         if (act) {
           const uid = act.dataset.uid;
@@ -4012,7 +4005,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=25', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=26', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
