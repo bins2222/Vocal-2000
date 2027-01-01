@@ -1,4 +1,4 @@
-const CACHE_NAME = 'voca2000-v22';
+const CACHE_NAME = 'voca2000-v23';
 const PRECACHE_URLS = [
   './',
   './index.html',
