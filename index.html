@@ -1346,7 +1346,6 @@
     <header class="hdr">
       <div class="brand">
         <span>능률VOCA 2000</span>
-        <span class="brand-sub" id="hdrStat">0/2000</span>
       </div>
       <div class="hdr-btns">
         <button class="hbtn rate" id="btnRate" title="수능 듣기 속도">0.88x</button>
@@ -1384,7 +1383,6 @@
             <select id="bRangeS" class="sel"></select>
             <span style="color:var(--text-muted); font-size:11px; font-weight:700;">~</span>
             <select id="bRangeE" class="sel"></select>
-            <button class="btn" id="btnBClearDays">전체</button>
             <span id="bookPickedInfo" style="margin-left:auto; font-size:11px; color:var(--text-muted); font-variant-numeric:tabular-nums;"></span>
           </div>
           <div class="dgrid" id="bookDayGrid"></div>
@@ -2634,7 +2632,6 @@
         const myGrad = getGradMy().length;
         const wrCnt = state.allWords.filter(w => w.wrongCount > 0 && !isMastered(w)).length;
 
-        document.getElementById('hdrStat').textContent = `${bookDone}/2000`;
         const nm = document.getElementById('navMyCnt');
         nm.textContent = myAct || ''; nm.classList.toggle('show', myAct > 0);
         const nw = document.getElementById('navWrongCnt');
@@ -3052,11 +3049,6 @@
         const s = Number(document.getElementById('bRangeS').value);
         const e = Number(document.getElementById('bRangeE').value);
         if (s > e) document.getElementById('bRangeE').value = String(s);
-      });
-      document.getElementById('btnBClearDays').addEventListener('click', () => {
-        bookView.selected.clear();
-        bookView.pickerOpen = false;
-        renderBook();
       });
       document.getElementById('bookSearch').addEventListener('input', renderBook);
       document.getElementById('btnBHideEn').addEventListener('click', (e) => { bookView.hideEn = !bookView.hideEn; bookView.enMask.clear(); e.target.classList.toggle('on', bookView.hideEn); renderBook(); });
@@ -4005,7 +3997,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=26', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=27', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
