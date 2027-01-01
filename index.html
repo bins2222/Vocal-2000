@@ -1384,6 +1384,16 @@
       font-size: 12.5px;
       border-radius: 6px;
     }
+    .rp-foot {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .rp-foot.show { display: flex; }
 
   </style>
 </head>
@@ -1417,8 +1427,8 @@
         <!-- Sticky core study bar: always reachable while scrolling -->
         <div class="bar study-sticky" id="bookStudyBar">
           <button class="btn" id="btnBookPicker">범위 선택</button>
-          <button class="btn quiet" id="btnBHideKo">뜻 가림</button>
-          <button class="btn quiet" id="btnBHideEn">영어 가림</button>
+          <button class="btn quiet" id="btnBHideKo">뜻 가리기</button>
+          <button class="btn quiet" id="btnBHideEn">영어 가리기</button>
           <button class="btn undo-active" id="btnBUndoErase" style="display:none;" title="방금 지운 단어 바로 되돌리기">↩ 되돌리기</button>
           <button class="btn quiet" id="btnBShowSwiped" title="지운 단어 보기·다시 돌리기">지움 0</button>
           <span id="bookRemainBadge" style="margin-left:auto; font-size:11.5px; font-weight:700; color:var(--text-muted); white-space:nowrap; font-variant-numeric:tabular-nums;"></span>
@@ -1488,8 +1498,8 @@
         <div class="bar wrap">
           <span style="font-size:13.5px; font-weight:800; color:var(--my-accent);">내 단어</span>
           <span id="myCountInfo" style="font-size:11.5px; color:var(--text-muted); font-variant-numeric:tabular-nums;">0개</span>
-          <button class="btn quiet" id="btnMHideKo">뜻 가림</button>
-          <button class="btn quiet" id="btnMHideEn">영어 가림</button>
+          <button class="btn quiet" id="btnMHideKo">뜻 가리기</button>
+          <button class="btn quiet" id="btnMHideEn">영어 가리기</button>
           <button class="btn soft" id="btnOpenAddMy" style="margin-left:auto;">+ 추가</button>
           <button class="btn" id="btnToggleGrad">정리됨 0</button>
         </div>
@@ -1860,14 +1870,22 @@
     </div>
   </div>
 
-  <!-- RANGE PICKER MODAL (2-STEP AUTO) -->
+  <!-- RANGE PICKER MODAL (범위 2-STEP + 개별 선택) -->
   <div class="rp-modal" id="rangePickerModal">
     <div class="rp-box">
       <div class="rp-head">
-        <span id="rpTitle" style="color:var(--accent);">시작 과 선택</span>
+        <div class="pill-group" id="rpModeGroup">
+          <button class="btn on" data-rpmode="range">범위</button>
+          <button class="btn" data-rpmode="pick">개별</button>
+        </div>
+        <span id="rpTitle" style="color:var(--accent); font-size:12.5px; font-weight:800;">1. 시작 과 선택</span>
         <button class="hbtn" id="btnCloseRp">닫기</button>
       </div>
       <div class="rp-grid" id="bookDayGrid"></div>
+      <div class="rp-foot" id="rpFoot">
+        <button class="btn" id="btnRpClear">초기화</button>
+        <button class="btn on" id="btnRpApply">적용</button>
+      </div>
     </div>
   </div>
 
@@ -2941,6 +2959,7 @@
       }
 
       let bookRangePick = null;
+      let bookPickerMode = 'range';
 
       function renderBookPicker() {
         const modal = document.getElementById('rangePickerModal');
@@ -2954,20 +2973,35 @@
         } else {
           const idxs = state.units.map((u, i) => bookView.selected.has(u.id) ? i : -1).filter(i => i >= 0);
           const lo = idxs[0] + 1, hi = idxs[idxs.length - 1] + 1;
-          pb.textContent = (idxs.length === hi - lo + 1) ? `${lo}~${hi}과` : `선택 ${bookView.selected.size}과`;
+          if (idxs.length === hi - lo + 1) pb.textContent = `${lo}~${hi}과`;
+          else if (idxs.length <= 3) pb.textContent = idxs.map(i => i + 1).join(', ') + '과';
+          else pb.textContent = `선택 ${bookView.selected.size}과`;
         }
         pb.classList.toggle('soft', bookView.selected.size > 0);
 
         if (!bookView.pickerOpen) return;
+        document.querySelectorAll('#rpModeGroup [data-rpmode]').forEach(b => {
+          b.classList.toggle('on', b.dataset.rpmode === bookPickerMode);
+        });
         const title = document.getElementById('rpTitle');
-        if (bookRangePick === null) {
-          title.textContent = '1. 시작 과 선택';
+        const foot = document.getElementById('rpFoot');
+        if (bookPickerMode === 'range') {
+          foot.classList.remove('show');
+          if (bookRangePick === null) {
+            title.textContent = '1. 시작 과 선택';
+          } else {
+            const su = state.units[bookRangePick];
+            title.textContent = `2. ${su ? su.name.replace('DAY ', '') + '과' : ''} ~ 끝 과 선택`;
+          }
         } else {
-          const su = state.units[bookRangePick];
-          title.textContent = `2. ${su ? su.name.replace('DAY ', '') + '과' : ''} ~ 끝 과 선택`;
+          foot.classList.add('show');
+          title.textContent = bookView.selected.size ? `${bookView.selected.size}과 선택됨` : '원하는 과 선택';
+          document.getElementById('btnRpApply').textContent = bookView.selected.size ? `적용 (${bookView.selected.size}과)` : '전체 보기';
         }
         document.getElementById('bookDayGrid').innerHTML = state.units.map((u, idx) => {
-          const on = bookRangePick !== null ? (idx === bookRangePick) : false;
+          const on = bookPickerMode === 'range'
+            ? (bookRangePick !== null && idx === bookRangePick)
+            : bookView.selected.has(u.id);
           return `<button class="dcell${on ? ' on' : ''}" data-bg="${u.id}" data-bidx="${idx}">${u.name.replace('DAY ', '')}과</button>`;
         }).join('');
       }
@@ -3105,9 +3139,31 @@
           renderBookPicker();
         }
       });
+      document.getElementById('rpModeGroup').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-rpmode]'); if (!b) return;
+        bookPickerMode = b.dataset.rpmode;
+        bookRangePick = null;
+        renderBookPicker();
+      });
+      document.getElementById('btnRpClear').addEventListener('click', () => {
+        bookView.selected.clear();
+        renderBookPicker();
+      });
+      document.getElementById('btnRpApply').addEventListener('click', () => {
+        bookRangePick = null;
+        bookView.pickerOpen = false;
+        renderBook();
+      });
       document.getElementById('bookDayGrid').addEventListener('click', (e) => {
         const b = e.target.closest('[data-bidx]'); if (!b) return;
         const idx = Number(b.dataset.bidx);
+        const id = b.dataset.bg;
+        if (bookPickerMode === 'pick') {
+          if (bookView.selected.has(id)) bookView.selected.delete(id);
+          else bookView.selected.add(id);
+          renderBookPicker();
+          return;
+        }
         if (bookRangePick === null) {
           bookRangePick = idx;
           renderBookPicker();
@@ -4067,7 +4123,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=30', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=31', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
