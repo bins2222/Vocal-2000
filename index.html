@@ -1847,17 +1847,6 @@
         { label: '굵', base: 3.0, scale: 4.5 }
       ];
 
-      const PARTS = [];
-      const partMap = new Map();
-      DEFAULT_DATA.units.forEach((u, i) => {
-        u.order = i;
-        if (!partMap.has(u.part)) {
-          const p = { name: u.part, short: 'P' + (PARTS.length + 1), units: [] };
-          partMap.set(u.part, p);
-          PARTS.push(p);
-        }
-        partMap.get(u.part).units.push(u);
-      });
 
       function esc(s) {
         return String(s || '').replace(/[&<>"']/g, c => ({
@@ -2978,7 +2967,6 @@
             const u = unitMap.get(w.unitId);
             const uWords = unitWordsMap.get(w.unitId) || [];
             const uDone = uWords.filter(isMastered).length;
-            const partShort = u ? u.part.replace(/^PART\s+\d+\s*/, '') : '';
             chunkHtml += `<div class="chap-head">
               <div class="chap-left"><span class="chap-day">${u ? u.name : ''}</span></div>
               <div class="chap-right"><span class="chap-cnt">${uDone}/${uWords.length}</span><button class="btn" data-cplay="${w.unitId}" style="height:21px; padding:0 6px; font-size:10px;">▶ 듣기</button><button class="btn soft" data-cquiz="${w.unitId}" style="height:21px; padding:0 6px; font-size:10px;">시험</button></div>
