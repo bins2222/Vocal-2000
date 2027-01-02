@@ -753,6 +753,9 @@
     .cta.my { background: var(--my-accent); }
 
     .q-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
       display: flex;
       flex-direction: column;
       height: 100dvh;
@@ -760,6 +763,7 @@
       background: var(--bg);
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
+      overflow: hidden;
     }
     .q-pbar { height: 2px; background: var(--border); flex-shrink: 0; }
     .q-pfill { height: 100%; background: var(--accent); width: 0%; transition: width 0.2s; }
@@ -847,6 +851,8 @@
       border-top: 1px solid var(--border);
       text-align: center;
       flex-shrink: 0;
+      max-height: 28dvh;
+      overflow-y: auto;
     }
     .q-ans.show { display: block; }
     .q-ans-label { font-size: 11px; font-weight: 700; color: var(--ok); margin-bottom: 2px; }
@@ -1479,6 +1485,7 @@
           <button class="btn" id="btnSwipedUndoRestore" style="display:none; margin-left:auto;">↩ 복구 취소</button>
           <button class="btn soft" id="btnSwipedTest" style="margin-left:auto;">검증 시험</button>
           <button class="btn ok" id="btnSwipedRestoreAll">🔄 전체 다시 돌리기</button>
+          <button class="btn no" id="btnSwipedExit">나가기</button>
         </div>
         <div class="vlist" id="bookList"></div>
       </section>
@@ -1533,6 +1540,7 @@
             <div style="display:flex; gap:4px;">
               <button class="btn" id="btnGradRestoreAll">전체 복원</button>
               <button class="btn no" id="btnGradClearAll">비우기</button>
+              <button class="btn" id="btnGradClose">닫기</button>
             </div>
           </div>
           <div id="myGradList"></div>
@@ -2796,14 +2804,6 @@
             toggleAutoPlay(pool, 'btnBAutoPlay', 'bookList');
             return;
           }
-          const chapQ = e.target.closest('[data-cquiz]');
-          if (chapQ) {
-            const uid = chapQ.dataset.cquiz;
-            const pool = state.bookWords.filter(w => w.unitId === uid);
-            const un = pool.filter(w => !isMastered(w));
-            quickQuiz(un.length ? un : pool, unitMap.get(uid).name, 'en2ko', false);
-            return;
-          }
           const item = e.target.closest('.vitem');
           if (!item) return;
           const w = wordMap.get(item.dataset.wid);
@@ -3030,7 +3030,7 @@
             const uDone = uWords.filter(isMastered).length;
             chunkHtml += `<div class="chap-head">
               <div class="chap-left"><span class="chap-day">${u ? u.name : ''}</span></div>
-              <div class="chap-right"><span class="chap-cnt">${uDone}/${uWords.length}</span><button class="btn" data-cplay="${w.unitId}" style="height:21px; padding:0 6px; font-size:10px;">▶ 듣기</button><button class="btn soft" data-cquiz="${w.unitId}" style="height:21px; padding:0 6px; font-size:10px;">시험</button></div>
+              <div class="chap-right"><span class="chap-cnt">${uDone}/${uWords.length}</span><button class="btn" data-cplay="${w.unitId}" style="height:21px; padding:0 6px; font-size:10px;">▶ 듣기</button></div>
             </div>`;
           }
           chunkHtml += rowHtml(w, opt);
@@ -3209,6 +3209,10 @@
         const pool = getBookFiltered();
         if (!pool.length) { showToast('검증할 지운 단어가 없습니다'); return; }
         quickQuiz(pool, '지운 단어 검증', 'en2ko', false);
+      });
+      document.getElementById('btnSwipedExit').addEventListener('click', () => {
+        bookView.showSwiped = false;
+        renderBook();
       });
       document.getElementById('btnBShowSwiped').addEventListener('click', () => {
         bookView.showSwiped = !bookView.showSwiped;
@@ -3465,6 +3469,10 @@
         const gs = getGradMy(); if (!gs.length) return;
         gs.forEach(w => { w.graduated = false; w.graduatedAt = 0; w.passed = false; state.mState[w.id] = defaultMState(w.meanings.length); });
         saveState(); renderMy(); showToast(`${gs.length}개 복원됨`);
+      });
+      document.getElementById('btnGradClose').addEventListener('click', () => {
+        myView.showGrad = false;
+        renderMy();
       });
       document.getElementById('btnGradClearAll').addEventListener('click', () => {
         const gs = getGradMy(); if (!gs.length || !confirm(`정리된 ${gs.length}개를 완전히 삭제할까요?`)) return;
@@ -3735,6 +3743,7 @@
         document.getElementById('quizSetup').style.display = 'none';
         document.getElementById('quizResult').style.display = 'none';
         document.getElementById('quizActive').style.display = 'block';
+        window.scrollTo(0, 0);
         syncPenBar();
         requestAnimationFrame(() => { resizeCanvas(); showQ(); });
       }
@@ -3898,18 +3907,20 @@
       document.getElementById('btnWrong').addEventListener('click', () => handleGrade(false));
 
       document.getElementById('btnQuitQuiz').addEventListener('click', () => {
-        if (!confirm('시험을 나갈까요? (채점한 기록은 저장됩니다)')) return;
+        stopAutoPlay();
         document.body.classList.remove('in-quiz');
         document.getElementById('quizActive').style.display = 'none';
         document.getElementById('quizSetup').style.display = 'block';
         quizSession = null;
         switchTab(quizReturnTab || 'book');
+        showToast('시험 종료 (채점 기록 저장됨)');
       });
 
       function showResult() {
         document.body.classList.remove('in-quiz');
         document.getElementById('quizActive').style.display = 'none';
         document.getElementById('quizResult').style.display = 'block';
+        window.scrollTo(0, 0);
         const total = quizSession.items.length;
         const ok = quizSession.items.filter(x => x.ok).length;
         const wrong = quizSession.items.filter(x => !x.ok);
@@ -4138,7 +4149,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=33', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=34', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
