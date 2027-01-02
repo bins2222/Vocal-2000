@@ -495,9 +495,10 @@
       gap: 4px;
     }
     .vko-hit {
-      display: inline;
+      display: inline-block;
+      max-width: 100%;
       cursor: pointer;
-      padding: 2px 3px 2px 0;
+      padding: 2px 4px 2px 0;
       border-radius: 3px;
     }
     .vko-mask {
@@ -1647,7 +1648,7 @@
           <button class="btn quiet" id="btnBHideEn">영어 가리기</button>
           <button class="btn undo-active" id="btnBUndoErase" style="display:none;" title="방금 지운 단어 바로 되돌리기">↩ 되돌리기</button>
           <button class="btn quiet" id="btnBShowSwiped" title="지운 단어 보기·다시 돌리기">지움 0</button>
-          <span id="bookRemainBadge" style="margin-left:auto; font-size:11.5px; font-weight:700; color:var(--text-muted); white-space:nowrap; font-variant-numeric:tabular-nums;"></span>
+          <span id="bookRemainBadge" style="display:none;"></span>
         </div>
 
         <!-- Compact range input + 1~70 quick toggle drawer -->
@@ -1962,7 +1963,7 @@
     <div class="wp-top">
       <div class="wp-top-left">
         <span id="wpUnitNum">DAY 01 · 0001</span>
-        <span class="wp-saved" id="wpSavedLbl">자동 저장</span>
+        <span class="wp-saved" id="wpSavedLbl" style="display:none;"></span>
       </div>
       <div class="wp-top-right">
         <button class="btn" id="btnWpErase">✓ 지우기</button>
@@ -3072,6 +3073,7 @@
         container.addEventListener('pointerdown', (e) => {
           if (e.button && e.button !== 0) return;
           if (e.target.closest('button, input, select, .vextra')) return;
+          if (!e.target.closest('.ven-box, .vnum')) return;
           const item = e.target.closest('.vitem');
           if (!item) return;
           const w = wordMap.get(item.dataset.wid);
@@ -4720,9 +4722,11 @@
           exBox.style.display = 'none';
         }
       }
+      let wpInitSwiped = false;
       function openWordPad(w, onRefresh) {
         if (autoPlay.active) stopAutoPlay();
         wpWord = w;
+        wpInitSwiped = Boolean(w.swipedAt > 0);
         wpOnCloseRefresh = onRefresh || null;
         const o = ensureMState(w);
         wpViewIdx = o.active || 0;
@@ -4730,7 +4734,6 @@
         wpStrokes = (savedPad && Array.isArray(savedPad.s)) ? savedPad.s.map(s => ({ t: s.t, c: s.c || 0, sz: s.sz != null ? s.sz : 1, pts: s.pts.slice() })) : [];
         document.getElementById('wpNoteInp').value = (savedPad && savedPad.n) ? savedPad.n : '';
         document.getElementById('wpOtherM').classList.remove('open');
-        document.getElementById('wpSavedLbl').textContent = '자동 저장';
         renderWpHeader();
         syncWpBar();
         wpOverlay.classList.add('open');
@@ -4738,12 +4741,38 @@
       }
       function closeWordPad() {
         if (!wpWord) return;
+        const w = wpWord;
+        const swipedChanged = Boolean(w.swipedAt > 0) !== wpInitSwiped;
         saveWpData();
         wpOverlay.classList.remove('open');
-        const cb = wpOnCloseRefresh;
         wpWord = null; wpOnCloseRefresh = null;
-        if (cb) cb();
-        else refreshTab();
+
+        // Update only this word's DOM row in place — NEVER rebuild/re-shuffle the list or jump scroll!
+        const hasPad = Boolean(state.wordPads && state.wordPads[w.id] && ((state.wordPads[w.id].s && state.wordPads[w.id].s.length) || (state.wordPads[w.id].n && state.wordPads[w.id].n.trim())));
+        document.querySelectorAll(`.vitem[data-wid="${w.id}"]`).forEach(row => {
+          if (swipedChanged && row.closest('#bookList')) {
+            const fi = bookView.filtered.findIndex(x => x.id === w.id);
+            if (fi !== -1) {
+              bookView.filtered.splice(fi, 1);
+              if (bookView.rendered > fi) bookView.rendered = Math.max(0, bookView.rendered - 1);
+            }
+            row.remove();
+            return;
+          }
+          const right = row.querySelector('.vright');
+          if (!right) return;
+          let badge = right.querySelector('.vmeta.pad');
+          if (hasPad && !badge) {
+            badge = document.createElement('span');
+            badge.className = 'vmeta pad';
+            badge.title = '암기 메모 있음';
+            badge.textContent = '✎';
+            right.insertBefore(badge, right.firstChild);
+          } else if (!hasPad && badge) {
+            badge.remove();
+          }
+        });
+        if (swipedChanged) updateSwipedBtn();
       }
 
       document.getElementById('btnWpClose').addEventListener('click', closeWordPad);
@@ -4820,7 +4849,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=37', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=38', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
