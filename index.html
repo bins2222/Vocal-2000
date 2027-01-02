@@ -1617,6 +1617,35 @@
     .wp-note-inp:focus { border-color: var(--accent); }
     .vmeta.pad { color: var(--accent); font-weight: 700; }
 
+
+    #bookStudyBar .btn {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      height: 30px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+    }
+    #bookStudyBar .btn.on,
+    #bookStudyBar .btn.undo-active {
+      font-weight: 700;
+    }
+    .study-cnt {
+      margin-left: auto;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
   </style>
 </head>
 <body>
@@ -1651,9 +1680,9 @@
           <button class="btn" id="btnBookPicker">범위 선택 ▾</button>
           <button class="btn quiet" id="btnBHideKo">뜻 가리기</button>
           <button class="btn quiet" id="btnBHideEn">영어 가리기</button>
-          <button class="btn undo-active" id="btnBUndoErase" style="display:none;" title="방금 지운 단어 바로 되돌리기">↩ 되돌리기</button>
           <button class="btn quiet" id="btnBShowSwiped" title="지운 단어 보기·다시 돌리기">지움 0</button>
-          <span id="bookRemainBadge" style="margin-left:auto; font-size:11.5px; font-weight:700; color:var(--text-muted); white-space:nowrap; font-variant-numeric:tabular-nums;"></span>
+          <button class="btn undo-active" id="btnBUndoErase" style="display:none;" title="방금 지운 단어 바로 되돌리기">↩ 되돌리기</button>
+          <span id="bookRemainBadge" class="study-cnt"></span>
         </div>
 
         <!-- Compact range input + 1~70 quick toggle drawer -->
@@ -2607,24 +2636,94 @@
         return '<div class="empty">표시할 단어가 없습니다.</div>';
       }
 
+      function captureStudyBookmark() {
+        bookView.savedStudyScrollY = window.scrollY || 0;
+        bookView.savedStudyRendered = bookView.rendered || 0;
+        bookView.savedStudyAnchorId = null;
+        const rows = document.querySelectorAll('#bookList .vitem');
+        for (let i = 0; i < rows.length; i++) {
+          const rect = rows[i].getBoundingClientRect();
+          if (rect.bottom > 125) {
+            bookView.savedStudyAnchorId = rows[i].dataset.wid || null;
+            break;
+          }
+        }
+      }
+
+      function insertRestoredBelowAnchor(wordIds) {
+        if (!bookView.shuffleIds || !Array.isArray(bookView.shuffleIds) || !wordIds || !wordIds.length) return;
+        wordIds.forEach(wid => {
+          const oldIdx = bookView.shuffleIds.indexOf(wid);
+          if (oldIdx !== -1) bookView.shuffleIds.splice(oldIdx, 1);
+
+          const anchorIdx = bookView.savedStudyAnchorId ? bookView.shuffleIds.indexOf(bookView.savedStudyAnchorId) : -1;
+          const afterPositions = [];
+          for (let i = anchorIdx + 1; i < bookView.shuffleIds.length; i++) {
+            const w = wordMap.get(bookView.shuffleIds[i]);
+            if (!w || w.swipedAt > 0) continue;
+            if (bookView.selected.size > 0 && !bookView.selected.has(w.unitId)) continue;
+            afterPositions.push(i);
+          }
+
+          let insertAt;
+          if (!afterPositions.length) {
+            insertAt = anchorIdx >= 0 ? anchorIdx + 1 : bookView.shuffleIds.length;
+          } else {
+            const slot = Math.floor(Math.random() * (afterPositions.length + 1));
+            insertAt = (slot === afterPositions.length)
+              ? afterPositions[afterPositions.length - 1] + 1
+              : afterPositions[slot];
+          }
+          bookView.shuffleIds.splice(insertAt, 0, wid);
+        });
+        if (typeof scheduleSaveSession === 'function') scheduleSaveSession();
+      }
+
+      function exitSwipedToStudy() {
+        bookView.showSwiped = false;
+        const hadPos = Boolean(bookView.savedStudyAnchorId || bookView.savedStudyScrollY > 0);
+        const y = bookView.savedStudyScrollY || 0;
+        const minR = bookView.savedStudyRendered || 0;
+        const anchorId = bookView.savedStudyAnchorId;
+        bookView.savedStudyScrollY = 0;
+        bookView.savedStudyRendered = 0;
+        bookView.savedStudyAnchorId = null;
+
+        if (hadPos) {
+          renderBookPreserve(y, minR, null);
+          if (anchorId && y === 0) {
+            const row = document.querySelector(`#bookList .vitem[data-wid="${anchorId}"]`);
+            if (row) row.scrollIntoView({ block: 'start', behavior: 'instant' });
+          }
+        } else {
+          renderBook();
+          window.scrollTo({ top: 0 });
+        }
+        if (typeof scheduleSaveSession === 'function') scheduleSaveSession();
+      }
+
       function restoreAllInScope(switchToBook) {
         const targets = getSwipedInScope();
         if (!targets.length) {
-          if (switchToBook && bookView.showSwiped) {
-            bookView.showSwiped = false;
-            renderBook();
-          }
+          if (switchToBook && bookView.showSwiped) exitSwipedToStudy();
           return;
         }
         targets.forEach(w => { w.swipedAt = 0; });
+        if (bookView.shuffleIds) {
+          insertRestoredBelowAnchor(targets.map(w => w.id));
+        }
         eraseUndoStack.length = 0;
         restoreUndoStack.length = 0;
-        if (switchToBook) bookView.showSwiped = false;
         saveState();
         updateSwipedBtn();
-        renderBook();
-        window.scrollTo({ top: 0 });
-        showToast(`${getBookScopeLabel()} ${targets.length}단어 전체 다시 돌림`);
+        if (switchToBook) {
+          exitSwipedToStudy();
+        } else {
+          renderBook();
+        }
+        showToast(bookView.shuffleIds
+          ? `${targets.length}단어를 아래에 랜덤 배치했습니다`
+          : `${getBookScopeLabel()} ${targets.length}단어 전체 다시 돌림`);
       }
 
       function undoLastErased() {
@@ -2714,6 +2813,7 @@
           if (eraseUndoStack.length > 100) eraseUndoStack.shift();
         } else {
           w.swipedAt = 0;
+          if (bookView.shuffleIds) insertRestoredBelowAnchor([w.id]);
           restoreUndoStack.push(w.id);
           if (restoreUndoStack.length > 100) restoreUndoStack.shift();
           const idx = eraseUndoStack.lastIndexOf(w.id);
@@ -3235,7 +3335,10 @@
         filtered: [],
         rendered: 0,
         lastUnitHeader: '',
-        chunk: 120
+        chunk: 120,
+        savedStudyScrollY: 0,
+        savedStudyRendered: 0,
+        savedStudyAnchorId: null
       };
 
       function fillRangeSel(sId, eId) {
@@ -3515,12 +3618,17 @@
         quickQuiz(pool, '지운 단어 검증', 'en2ko', false);
       });
       document.getElementById('btnSwipedExit').addEventListener('click', () => {
-        bookView.showSwiped = false;
-        renderBook();
+        exitSwipedToStudy();
       });
       document.getElementById('btnBShowSwiped').addEventListener('click', () => {
-        bookView.showSwiped = !bookView.showSwiped;
-        renderBook();
+        if (!bookView.showSwiped) {
+          captureStudyBookmark();
+          bookView.showSwiped = true;
+          renderBook();
+          window.scrollTo({ top: 0 });
+        } else {
+          exitSwipedToStudy();
+        }
       });
 
       // Intentional horizontal swipe-to-erase / restore (never misfires on scroll or tap!)
@@ -4841,7 +4949,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=40', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=42', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
