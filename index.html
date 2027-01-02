@@ -443,7 +443,10 @@
     .ven-box {
       flex: 0 0 var(--en-w);
       min-width: 0;
-      padding-right: 8px;
+      padding: 4px 8px 4px 0;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
       cursor: pointer;
       user-select: none;
     }
@@ -497,12 +500,14 @@
     .vko-hit {
       display: inline-block;
       max-width: 100%;
+      min-width: 96px;
       cursor: pointer;
-      padding: 2px 4px 2px 0;
-      border-radius: 3px;
+      padding: 6px 28px 6px 2px;
+      border-radius: 4px;
     }
     .vko-mask {
       cursor: pointer;
+      padding: 4px 16px;
     }
     .vitem.my-row .vko-box { border-left-color: var(--my-border); }
 
@@ -1648,7 +1653,7 @@
           <button class="btn quiet" id="btnBHideEn">영어 가리기</button>
           <button class="btn undo-active" id="btnBUndoErase" style="display:none;" title="방금 지운 단어 바로 되돌리기">↩ 되돌리기</button>
           <button class="btn quiet" id="btnBShowSwiped" title="지운 단어 보기·다시 돌리기">지움 0</button>
-          <span id="bookRemainBadge" style="display:none;"></span>
+          <span id="bookRemainBadge" style="margin-left:auto; font-size:11.5px; font-weight:700; color:var(--text-muted); white-space:nowrap; font-variant-numeric:tabular-nums;"></span>
         </div>
 
         <!-- Compact range input + 1~70 quick toggle drawer -->
@@ -1657,7 +1662,6 @@
             <input type="text" inputmode="numeric" pattern="[0-9]*" id="rpStartInp" class="rp-num-inp" placeholder="시작" maxlength="2" autocomplete="off" />
             <span class="rp-tilde">~</span>
             <input type="text" inputmode="numeric" pattern="[0-9]*" id="rpEndInp" class="rp-num-inp" placeholder="끝" maxlength="2" autocomplete="off" />
-            <button class="btn soft" id="btnRpGo">적용</button>
             <button class="btn quiet" id="btnRpClear" style="margin-left:auto;">초기화</button>
             <button class="btn quiet" id="btnCloseRp">닫기</button>
           </div>
@@ -1861,7 +1865,6 @@
                 <button class="btn" id="btnUndo">되돌리기</button>
                 <button class="btn" id="btnClear">지우기</button>
               </div>
-              <button class="btn" id="btnStylus">펜슬: 끔</button>
             </div>
             <div class="c-wrap" id="cWrap">
               <canvas id="pencilCanvas"></canvas>
@@ -1999,7 +2002,6 @@
         <button class="btn" id="btnWpUndo">되돌리기</button>
         <button class="btn" id="btnWpClear">지우기</button>
       </div>
-      <button class="btn" id="btnWpStylus">펜슬: 끔</button>
     </div>
     <div class="wp-cwrap" id="wpCWrap">
       <canvas id="wpCanvas"></canvas>
@@ -2561,8 +2563,8 @@
         }
         if (remainEl) {
           remainEl.textContent = bookView.showSwiped
-            ? `지움 ${swipedCnt}/${allInScope.length}`
-            : `남음 ${remainCnt}/${allInScope.length}`;
+            ? `${swipedCnt}/${allInScope.length}`
+            : `${remainCnt}/${allInScope.length}`;
         }
         if (bar) bar.classList.toggle('show', bookView.showSwiped);
         if (lbl) lbl.textContent = `지운 단어 ${swipedCnt}개`;
@@ -3133,11 +3135,18 @@
             }
             return;
           }
-          if (e.target.closest('[data-act="unmask-en"]')) {
-            const box = item.querySelector('.ven-box');
-            box.classList.remove('masked');
-            if (opt.enMask) { if (opt.hideEn) opt.enMask.add(w.id); else opt.enMask.delete(w.id); }
-            speak(w.en, box.querySelector('.ven'));
+          const enBox = e.target.closest('.ven-box');
+          if (enBox) {
+            if (autoPlay.active) stopAutoPlay();
+            if (enBox.classList.contains('masked')) {
+              enBox.classList.remove('masked');
+              if (opt.enMask) { if (opt.hideEn) opt.enMask.add(w.id); else opt.enMask.delete(w.id); }
+            }
+            speak(w.en, enBox.querySelector('.ven'));
+            if (!w.isCustom && state.lastUnitId !== w.unitId) {
+              state.lastUnitId = w.unitId;
+              saveState();
+            }
             return;
           }
           if (e.target.closest('[data-act="tog-en"]')) {
@@ -3436,12 +3445,7 @@
         renderBook();
       });
 
-      document.getElementById('btnRpGo').addEventListener('click', () => {
-        if (!applyNumericRange(true)) {
-          bookView.pickerOpen = false;
-          renderBook();
-        }
-      });
+
 
       rpStartInp.addEventListener('input', () => {
         const clean = rpStartInp.value.replace(/[^0-9]/g, '').slice(0, 2);
@@ -3980,7 +3984,6 @@
       function clearCanvas() { strokes = []; lastPt = null; const r = canvas.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height); }
       function ptFromEv(ev, r) { return { x: ev.clientX - r.left, y: ev.clientY - r.top, p: typeof ev.pressure === 'number' ? ev.pressure : 0.5 }; }
       canvas.addEventListener('pointerdown', (e) => {
-        if (state.stylusOnly && e.pointerType !== 'pen') return;
         e.preventDefault();
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
         const r = canvas.getBoundingClientRect(), p = ptFromEv(e, r);
@@ -3991,7 +3994,6 @@
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!drawing || !curStroke) return;
-        if (state.stylusOnly && e.pointerType !== 'pen') return;
         e.preventDefault();
         const r = canvas.getBoundingClientRect();
         const evts = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
@@ -4009,15 +4011,12 @@
         document.getElementById('btnPen').classList.toggle('on', tool === 'pen');
         document.getElementById('btnEraser').classList.toggle('on', tool === 'eraser');
         document.getElementById('btnPenW').textContent = `굵기: ${PEN_W[state.penSizeIdx].label}`;
-        document.getElementById('btnStylus').textContent = state.stylusOnly ? '펜슬: 켬' : '펜슬: 끔';
-        document.getElementById('btnStylus').classList.toggle('on', state.stylusOnly);
       }
       document.getElementById('btnPen').addEventListener('click', () => { tool = 'pen'; syncPenBar(); });
       document.getElementById('btnEraser').addEventListener('click', () => { tool = 'eraser'; syncPenBar(); });
       document.getElementById('btnPenW').addEventListener('click', () => { state.penSizeIdx = (state.penSizeIdx + 1) % PEN_W.length; saveState(); syncPenBar(); });
       document.getElementById('btnUndo').addEventListener('click', () => { strokes.pop(); redrawCanvas(); });
       document.getElementById('btnClear').addEventListener('click', clearCanvas);
-      document.getElementById('btnStylus').addEventListener('click', () => { state.stylusOnly = !state.stylusOnly; saveState(); syncPenBar(); });
 
       // ---- Quiz Session ----
       let quizSession = null, quizReturnTab = 'book';
@@ -4630,7 +4629,6 @@
       }
       wpCanvas.addEventListener('pointerdown', (e) => {
         if (!wpWord) return;
-        if (state.stylusOnly && e.pointerType === 'touch') return;
         e.preventDefault();
         try { wpCanvas.setPointerCapture(e.pointerId); } catch (_) {}
         wpDrawing = true;
@@ -4677,8 +4675,6 @@
         document.getElementById('btnWpPen').classList.toggle('on', wpTool === 'pen');
         document.getElementById('btnWpEraser').classList.toggle('on', wpTool === 'eraser');
         document.getElementById('btnWpPenW').textContent = `굵기: ${PEN_W[state.penSizeIdx].label}`;
-        document.getElementById('btnWpStylus').textContent = `펜슬: ${state.stylusOnly ? '전용' : '끔'}`;
-        document.getElementById('btnWpStylus').classList.toggle('on', state.stylusOnly);
         document.querySelectorAll('#wpColorGroup .wp-cdot').forEach(b => b.classList.toggle('on', Number(b.dataset.wpc) === wpColorIdx));
       }
       function renderWpHeader() {
@@ -4835,10 +4831,6 @@
       document.getElementById('btnWpClear').addEventListener('click', () => {
         wpStrokes = []; redrawWpCanvas(); saveWpData();
       });
-      document.getElementById('btnWpStylus').addEventListener('click', () => {
-        state.stylusOnly = !state.stylusOnly;
-        saveState(); syncPenBar(); syncWpBar();
-      });
       document.getElementById('wpNoteInp').addEventListener('input', saveWpData);
 
       if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -4849,7 +4841,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=38', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=40', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
