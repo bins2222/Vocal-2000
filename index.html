@@ -1399,6 +1399,205 @@
       border-radius: 5px;
     }
 
+  
+    /* ============ v36: WORD UNIQUE MEMORIZATION SPACE (LONG-PRESS) ============ */
+    .wp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      background: var(--bg);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      overflow: hidden;
+    }
+    .wp-overlay.open { display: flex; }
+    .wp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .wp-top-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+    .wp-saved {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ok);
+      opacity: 0.9;
+    }
+    .wp-top-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .wp-hero {
+      padding: 10px 14px 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      max-height: 36dvh;
+      overflow-y: auto;
+    }
+    .wp-main-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wp-en-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .wp-en {
+      font-size: calc(25px * var(--font-scale));
+      font-weight: 900;
+      color: var(--text);
+      letter-spacing: -0.3px;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .wp-en.speaking { color: var(--accent); }
+    .wp-ph {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .wp-ko {
+      font-size: calc(18px * var(--font-scale));
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+    .wp-other-m {
+      display: none;
+      margin-top: 5px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .wp-other-m.open { display: block; }
+    .wp-m-item {
+      padding: 3px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text-sub);
+    }
+    .wp-m-item.cur {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .wp-ex-box {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: calc(12.2px * var(--font-scale));
+      line-height: 1.4;
+    }
+    .wp-ex-en {
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .wp-ex-en.speaking { color: var(--accent); }
+    .wp-ex-ko {
+      color: var(--text-muted);
+      font-size: calc(11.4px * var(--font-scale));
+      margin-top: 1px;
+    }
+    .wp-cbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .wp-colors {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0 3px;
+    }
+    .wp-cdot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+    .wp-cdot.on {
+      border-color: var(--text);
+      transform: scale(1.12);
+    }
+    .wp-cwrap {
+      flex: 1;
+      position: relative;
+      min-height: 180px;
+      background-color: var(--canvas-bg);
+      background-image:
+        repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, var(--canvas-line) 35px, var(--canvas-line) 36px);
+      overflow: hidden;
+      touch-action: none;
+    }
+    #wpCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .wp-note-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .wp-note-inp {
+      flex: 1;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    .wp-note-inp:focus { border-color: var(--accent); }
+    .vmeta.pad { color: var(--accent); font-weight: 700; }
+
   </style>
 </head>
 <body>
@@ -1744,6 +1943,58 @@
     </nav>
   </div>
 
+
+  <!-- WORD UNIQUE MEMORIZATION SPACE (LONG-PRESS) -->
+  <div class="wp-overlay" id="wordPadOverlay">
+    <div class="wp-top">
+      <div class="wp-top-left">
+        <span id="wpUnitNum">DAY 01 · 0001</span>
+        <span class="wp-saved" id="wpSavedLbl">자동 저장</span>
+      </div>
+      <div class="wp-top-right">
+        <button class="btn" id="btnWpErase">✓ 지우기</button>
+        <button class="btn no" id="btnWpClose">나가기</button>
+      </div>
+    </div>
+    <div class="wp-hero">
+      <div class="wp-main-row">
+        <div class="wp-en-wrap">
+          <span class="wp-en" id="wpEn"></span>
+          <span class="wp-ph" id="wpPh"></span>
+        </div>
+        <button class="btn quiet" id="btnWpMoreM" style="display:none; height:24px; font-size:11px;">다른 뜻 ▾</button>
+      </div>
+      <div class="wp-ko" id="wpKo"></div>
+      <div class="wp-other-m" id="wpOtherM"></div>
+      <div class="wp-ex-box" id="wpExBox" style="display:none;">
+        <div class="wp-ex-en" id="wpExEn"></div>
+        <div class="wp-ex-ko" id="wpExKo"></div>
+      </div>
+    </div>
+    <div class="wp-cbar">
+      <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+        <button class="btn on" id="btnWpPen">펜</button>
+        <button class="btn" id="btnWpEraser">지우개</button>
+        <span class="wp-colors" id="wpColorGroup">
+          <button class="wp-cdot on" data-wpc="0" style="background:var(--ink);" title="기본"></button>
+          <button class="wp-cdot" data-wpc="1" style="background:#3b82f6;" title="파랑"></button>
+          <button class="wp-cdot" data-wpc="2" style="background:#ef4444;" title="빨강"></button>
+          <button class="wp-cdot" data-wpc="3" style="background:#16a34a;" title="초록"></button>
+        </span>
+        <button class="btn" id="btnWpPenW">굵기: 중</button>
+        <button class="btn" id="btnWpUndo">되돌리기</button>
+        <button class="btn" id="btnWpClear">지우기</button>
+      </div>
+      <button class="btn" id="btnWpStylus">펜슬: 끔</button>
+    </div>
+    <div class="wp-cwrap" id="wpCWrap">
+      <canvas id="wpCanvas"></canvas>
+    </div>
+    <div class="wp-note-bar">
+      <input type="text" id="wpNoteInp" class="wp-note-inp" placeholder="나만의 암기 헛소리 · 연상 메모 (자동 저장)..." autocomplete="off" />
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div class="toast" id="toast">
     <span id="toastTxt"></span>
@@ -1983,6 +2234,7 @@
           penSizeIdx: (saved && [0, 1, 2].includes(Number(saved.penSizeIdx))) ? Number(saved.penSizeIdx) : 1,
           units: DEFAULT_DATA.units,
           mState: (saved && saved.mState && typeof saved.mState === 'object') ? saved.mState : {},
+          wordPads: (saved && saved.wordPads && typeof saved.wordPads === 'object') ? saved.wordPads : {},
           bookWords: [],
           customWords: [],
           allWords: []
@@ -2105,6 +2357,7 @@
             penSizeIdx: state.penSizeIdx,
             bookStats,
             mState: cleanMs,
+            wordPads: state.wordPads || {},
             customWords: state.customWords.map(w => ({
               id: w.id, en: w.en, meanings: w.meanings, examples: w.examples,
               memo: w.memo, tag: w.tag, wrongCount: w.wrongCount, lastWrongAt: w.lastWrongAt,
@@ -2730,6 +2983,10 @@
         else if (allDone) metaHtml = `<span class="vmeta done">완료</span>`;
         else if (len > 1 && !opt.showAllMeanings) metaHtml = `<span class="vmeta">${showIdx + 1}/${len}${w.studiedCount > 0 ? '·' + w.studiedCount + '회' : ''}</span>`;
         else if (w.studiedCount > 0) metaHtml = `<span class="vmeta">${w.studiedCount}회</span>`;
+        const wpObj = state.wordPads && state.wordPads[w.id];
+        if (wpObj && ((wpObj.s && wpObj.s.length) || (wpObj.n && wpObj.n.trim()))) {
+          metaHtml += `<span class="vmeta pad" title="암기 메모 있음">✎</span>`;
+        }
 
         const numLabel = opt.displayNum !== undefined
           ? opt.displayNum
@@ -2795,7 +3052,35 @@
         box.innerHTML = ph + exs + memo + allm + (acts.length ? `<div class="vex-acts">${acts.join('')}</div>` : '');
       }
 
+      let justLongPressedAt = 0;
       function bindVList(container, getOpt, onRefresh) {
+        let lpTimer = null, lpX = 0, lpY = 0;
+        const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+        container.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          if (e.target.closest('button, input, select, .vextra')) return;
+          const item = e.target.closest('.vitem');
+          if (!item) return;
+          const w = wordMap.get(item.dataset.wid);
+          if (!w) return;
+          lpX = e.clientX; lpY = e.clientY;
+          clearLp();
+          lpTimer = setTimeout(() => {
+            lpTimer = null;
+            justLongPressedAt = Date.now();
+            if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
+            openWordPad(w, onRefresh);
+          }, 420);
+        }, { passive: true });
+        container.addEventListener('pointermove', (e) => {
+          if (!lpTimer) return;
+          if (Math.abs(e.clientX - lpX) > 10 || Math.abs(e.clientY - lpY) > 10) clearLp();
+        }, { passive: true });
+        container.addEventListener('pointerup', clearLp, { passive: true });
+        container.addEventListener('pointercancel', clearLp, { passive: true });
+        container.addEventListener('contextmenu', (e) => {
+          if (e.target.closest('.vrow')) e.preventDefault();
+        });
         container.addEventListener('click', (e) => {
           const chapP = e.target.closest('[data-cplay]');
           if (chapP) {
@@ -2810,7 +3095,7 @@
           if (!w) return;
           const opt = getOpt();
 
-          if (Date.now() - justSwipedAt < 260) return;
+          if (Date.now() - justSwipedAt < 260 || Date.now() - justLongPressedAt < 380) return;
 
           if (e.target.closest('[data-act="quick-restore"]')) {
             if (autoPlay.active) stopAutoPlay();
@@ -4154,6 +4439,259 @@
         location.replace(location.pathname + '?v=' + Date.now());
       });
 
+
+      // ========== WORD UNIQUE MEMORIZATION SPACE (LONG-PRESS) ==========
+      const wpOverlay = document.getElementById('wordPadOverlay');
+      const wpCanvas = document.getElementById('wpCanvas');
+      const wpCtx = wpCanvas.getContext('2d');
+      const WP_COLORS = [null, '#3b82f6', '#ef4444', '#16a34a'];
+      let wpWord = null, wpOnCloseRefresh = null, wpViewIdx = 0;
+      let wpStrokes = [], wpCurStroke = null, wpDrawing = false, wpTool = 'pen', wpColorIdx = 0, wpLastPt = null;
+
+      function wpColorVal(idx) {
+        return WP_COLORS[idx] || inkColor();
+      }
+      function saveWpData() {
+        if (!wpWord) return;
+        const note = (document.getElementById('wpNoteInp').value || '').trim();
+        if (!state.wordPads) state.wordPads = {};
+        if (wpStrokes.length || note) {
+          state.wordPads[wpWord.id] = { s: wpStrokes, n: note };
+        } else {
+          delete state.wordPads[wpWord.id];
+        }
+        saveState();
+        const lbl = document.getElementById('wpSavedLbl');
+        lbl.textContent = '저장됨 ✓';
+        clearTimeout(lbl._t);
+        lbl._t = setTimeout(() => { lbl.textContent = '자동 저장'; }, 1200);
+      }
+      function resizeWpCanvas() {
+        const r = document.getElementById('wpCWrap').getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        wpCanvas.width = Math.floor(r.width * dpr);
+        wpCanvas.height = Math.floor(r.height * dpr);
+        wpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redrawWpCanvas();
+      }
+      function drawWpSeg(p0, p1, t, sz, cIdx, cw, ch) {
+        const pw = PEN_W[sz] || PEN_W[1];
+        wpCtx.save(); wpCtx.lineCap = 'round'; wpCtx.lineJoin = 'round';
+        if (t === 'e') { wpCtx.globalCompositeOperation = 'destination-out'; wpCtx.lineWidth = 24; }
+        else {
+          wpCtx.globalCompositeOperation = 'source-over';
+          wpCtx.strokeStyle = wpColorVal(cIdx);
+          const pr = p1[2] > 0 ? p1[2] : 0.5;
+          wpCtx.lineWidth = Math.max(1.1, pw.w * (0.55 + pr * 0.9));
+        }
+        wpCtx.beginPath();
+        wpCtx.moveTo(p0[0] * cw, p0[1] * ch);
+        wpCtx.lineTo(p1[0] * cw, p1[1] * ch);
+        wpCtx.stroke();
+        wpCtx.restore();
+      }
+      function redrawWpCanvas() {
+        const r = document.getElementById('wpCWrap').getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        wpCtx.clearRect(0, 0, r.width, r.height);
+        for (const s of wpStrokes) {
+          if (!s.pts || s.pts.length < 2) continue;
+          for (let i = 1; i < s.pts.length; i++) drawWpSeg(s.pts[i - 1], s.pts[i], s.t, s.sz, s.c || 0, r.width, r.height);
+        }
+      }
+      function wpGetPt(e) {
+        const r = wpCanvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1)));
+        const y = Math.max(0, Math.min(1, (e.clientY - r.top) / (r.height || 1)));
+        return [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000, Math.round((e.pressure > 0 ? e.pressure : 0.5) * 100) / 100];
+      }
+      wpCanvas.addEventListener('pointerdown', (e) => {
+        if (!wpWord) return;
+        if (state.stylusOnly && e.pointerType === 'touch') return;
+        e.preventDefault();
+        try { wpCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+        wpDrawing = true;
+        const pt = wpGetPt(e);
+        wpCurStroke = { t: wpTool === 'eraser' ? 'e' : 'p', c: wpColorIdx, sz: state.penSizeIdx, pts: [pt] };
+        wpLastPt = pt;
+      });
+      wpCanvas.addEventListener('pointermove', (e) => {
+        if (!wpDrawing || !wpCurStroke) return;
+        e.preventDefault();
+        const r = wpCanvas.getBoundingClientRect();
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        for (const ev of evs) {
+          const pt = wpGetPt(ev);
+          const dx = (pt[0] - wpLastPt[0]) * r.width, dy = (pt[1] - wpLastPt[1]) * r.height;
+          if (dx * dx + dy * dy < 1.2) continue;
+          drawWpSeg(wpLastPt, pt, wpCurStroke.t, wpCurStroke.sz, wpCurStroke.c, r.width, r.height);
+          wpCurStroke.pts.push(pt);
+          wpLastPt = pt;
+        }
+      });
+      function stopWpDraw(e) {
+        if (!wpDrawing) return;
+        wpDrawing = false;
+        if (wpCurStroke && wpCurStroke.pts.length === 1) {
+          const p0 = wpCurStroke.pts[0];
+          const p1 = [p0[0] + 0.001, p0[1], p0[2]];
+          const r = wpCanvas.getBoundingClientRect();
+          drawWpSeg(p0, p1, wpCurStroke.t, wpCurStroke.sz, wpCurStroke.c, r.width, r.height);
+          wpCurStroke.pts.push(p1);
+        }
+        if (wpCurStroke && wpCurStroke.pts.length > 1) {
+          wpStrokes.push(wpCurStroke);
+          saveWpData();
+        }
+        wpCurStroke = null; wpLastPt = null;
+        try { if (e && e.pointerId != null) wpCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      wpCanvas.addEventListener('pointerup', stopWpDraw);
+      wpCanvas.addEventListener('pointercancel', stopWpDraw);
+      window.addEventListener('resize', () => { if (wpWord && wpOverlay.classList.contains('open')) resizeWpCanvas(); });
+
+      function syncWpBar() {
+        document.getElementById('btnWpPen').classList.toggle('on', wpTool === 'pen');
+        document.getElementById('btnWpEraser').classList.toggle('on', wpTool === 'eraser');
+        document.getElementById('btnWpPenW').textContent = `굵기: ${PEN_W[state.penSizeIdx].label}`;
+        document.getElementById('btnWpStylus').textContent = `펜슬: ${state.stylusOnly ? '전용' : '끔'}`;
+        document.getElementById('btnWpStylus').classList.toggle('on', state.stylusOnly);
+        document.querySelectorAll('#wpColorGroup .wp-cdot').forEach(b => b.classList.toggle('on', Number(b.dataset.wpc) === wpColorIdx));
+      }
+      function renderWpHeader() {
+        if (!wpWord) return;
+        const w = wpWord;
+        const u = unitMap.get(w.unitId);
+        document.getElementById('wpUnitNum').textContent = w.isCustom ? `내 단어${w.tag ? ' · ' + w.tag : ''}` : `${u ? u.name : ''} · ${w.num}`;
+        const eb = document.getElementById('btnWpErase');
+        if (w.isCustom) {
+          eb.style.display = 'none';
+        } else {
+          eb.style.display = 'inline-flex';
+          const isSwiped = w.swipedAt > 0;
+          eb.textContent = isSwiped ? '↩ 복원' : '✓ 지우기';
+          eb.className = isSwiped ? 'btn ok' : 'btn';
+        }
+        document.getElementById('wpEn').textContent = w.en;
+        document.getElementById('wpPh').textContent = w.phonetic || '';
+        const len = w.meanings.length;
+        document.getElementById('wpKo').textContent = (len > 1 ? `${wpViewIdx + 1}. ` : '') + (w.meanings[wpViewIdx] || w.meanings[0] || '');
+
+        const moreBtn = document.getElementById('btnWpMoreM');
+        const otherBox = document.getElementById('wpOtherM');
+        if (len > 1) {
+          moreBtn.style.display = 'inline-flex';
+          moreBtn.textContent = otherBox.classList.contains('open') ? `다른 뜻 (${len}) ▴` : `다른 뜻 (${len}) ▾`;
+          otherBox.innerHTML = w.meanings.map((m, i) => `<div class="wp-m-item${i === wpViewIdx ? ' cur' : ''}" data-wpmi="${i}">${i + 1}. ${esc(m)}</div>`).join('');
+        } else {
+          moreBtn.style.display = 'none';
+          otherBox.classList.remove('open');
+          otherBox.innerHTML = '';
+        }
+
+        const exBox = document.getElementById('wpExBox');
+        const ex = (w.examples && w.examples.length) ? (w.examples[wpViewIdx] || w.examples[0]) : null;
+        if (ex && ex.en) {
+          exBox.style.display = 'block';
+          document.getElementById('wpExEn').textContent = ex.en;
+          document.getElementById('wpExKo').textContent = ex.ko || '';
+        } else {
+          exBox.style.display = 'none';
+        }
+      }
+      function openWordPad(w, onRefresh) {
+        if (autoPlay.active) stopAutoPlay();
+        wpWord = w;
+        wpOnCloseRefresh = onRefresh || null;
+        const o = ensureMState(w);
+        wpViewIdx = o.active || 0;
+        const savedPad = (state.wordPads && state.wordPads[w.id]) || null;
+        wpStrokes = (savedPad && Array.isArray(savedPad.s)) ? savedPad.s.map(s => ({ t: s.t, c: s.c || 0, sz: s.sz != null ? s.sz : 1, pts: s.pts.slice() })) : [];
+        document.getElementById('wpNoteInp').value = (savedPad && savedPad.n) ? savedPad.n : '';
+        document.getElementById('wpOtherM').classList.remove('open');
+        document.getElementById('wpSavedLbl').textContent = '자동 저장';
+        renderWpHeader();
+        syncWpBar();
+        wpOverlay.classList.add('open');
+        requestAnimationFrame(() => resizeWpCanvas());
+      }
+      function closeWordPad() {
+        if (!wpWord) return;
+        saveWpData();
+        wpOverlay.classList.remove('open');
+        const cb = wpOnCloseRefresh;
+        wpWord = null; wpOnCloseRefresh = null;
+        if (cb) cb();
+        else refreshTab();
+      }
+
+      document.getElementById('btnWpClose').addEventListener('click', closeWordPad);
+      document.getElementById('btnWpErase').addEventListener('click', () => {
+        if (!wpWord || wpWord.isCustom) return;
+        const w = wpWord;
+        const restoring = w.swipedAt > 0;
+        if (!restoring) {
+          w.swipedAt = Date.now();
+          w.everSwiped = true;
+          w.studiedCount = (w.studiedCount || 0) + 1;
+          eraseUndoStack.push(w.id);
+          if (eraseUndoStack.length > 100) eraseUndoStack.shift();
+          showToast(`"${w.en}" 지움`);
+        } else {
+          w.swipedAt = 0;
+          restoreUndoStack.push(w.id);
+          if (restoreUndoStack.length > 100) restoreUndoStack.shift();
+          const idx = eraseUndoStack.lastIndexOf(w.id);
+          if (idx !== -1) eraseUndoStack.splice(idx, 1);
+          showToast(`"${w.en}" 복원`);
+        }
+        saveState();
+        updateSwipedBtn();
+        renderWpHeader();
+      });
+      document.getElementById('wpEn').addEventListener('click', () => { if (wpWord) speak(wpWord.en, document.getElementById('wpEn'), 1); });
+      document.getElementById('wpExEn').addEventListener('click', () => {
+        const txt = document.getElementById('wpExEn').textContent;
+        if (txt) speak(txt, document.getElementById('wpExEn'), 1);
+      });
+      document.getElementById('btnWpMoreM').addEventListener('click', () => {
+        document.getElementById('wpOtherM').classList.toggle('open');
+        renderWpHeader();
+        requestAnimationFrame(() => resizeWpCanvas());
+      });
+      document.getElementById('wpOtherM').addEventListener('click', (e) => {
+        const it = e.target.closest('[data-wpmi]');
+        if (!it) return;
+        wpViewIdx = Number(it.dataset.wpmi);
+        renderWpHeader();
+      });
+      document.getElementById('btnWpPen').addEventListener('click', () => { wpTool = 'pen'; syncWpBar(); });
+      document.getElementById('btnWpEraser').addEventListener('click', () => { wpTool = 'eraser'; syncWpBar(); });
+      document.getElementById('wpColorGroup').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-wpc]');
+        if (!b) return;
+        wpColorIdx = Number(b.dataset.wpc);
+        wpTool = 'pen';
+        syncWpBar();
+      });
+      document.getElementById('btnWpPenW').addEventListener('click', () => {
+        state.penSizeIdx = (state.penSizeIdx + 1) % PEN_W.length;
+        saveState(); syncPenBar(); syncWpBar();
+      });
+      document.getElementById('btnWpUndo').addEventListener('click', () => {
+        if (!wpStrokes.length) return;
+        wpStrokes.pop(); redrawWpCanvas(); saveWpData();
+      });
+      document.getElementById('btnWpClear').addEventListener('click', () => {
+        wpStrokes = []; redrawWpCanvas(); saveWpData();
+      });
+      document.getElementById('btnWpStylus').addEventListener('click', () => {
+        state.stylusOnly = !state.stylusOnly;
+        saveState(); syncPenBar(); syncWpBar();
+      });
+      document.getElementById('wpNoteInp').addEventListener('input', saveWpData);
+
       if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -4162,7 +4700,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=35', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=36', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
