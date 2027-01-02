@@ -479,16 +479,29 @@
     .ven-box.masked .ven-mask { display: inline-block; }
 
     /* Meaning immediately next to English word */
+    .vrow {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
     .vko-box {
       flex: 1 1 auto;
       min-width: 0;
       border-left: 1px solid var(--border);
       padding-left: 8px;
-      cursor: pointer;
       user-select: none;
       display: flex;
       align-items: baseline;
       gap: 4px;
+    }
+    .vko-hit {
+      display: inline;
+      cursor: pointer;
+      padding: 2px 3px 2px 0;
+      border-radius: 3px;
+    }
+    .vko-mask {
+      cursor: pointer;
     }
     .vitem.my-row .vko-box { border-left-color: var(--my-border); }
 
@@ -3006,9 +3019,9 @@
               <div class="ven" data-say="${esc(w.en)}">${esc(w.en)}</div>
               <span class="ven-mask" data-act="unmask-en">영어</span>
             </div>
-            <div class="vko-box${koMasked ? ' masked' : ''}" data-act="tog-ko">
-              <div class="vko-wrap">${mText}</div>
-              <span class="vko-mask">뜻</span>
+            <div class="vko-box${koMasked ? ' masked' : ''}">
+              <div class="vko-wrap"><span class="vko-hit" data-act="tog-ko">${mText}</span></div>
+              <span class="vko-mask" data-act="tog-ko">뜻</span>
             </div>
             <div class="vright">
               ${metaHtml}
@@ -3070,11 +3083,11 @@
             justLongPressedAt = Date.now();
             if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) {} }
             openWordPad(w, onRefresh);
-          }, 420);
+          }, 350);
         }, { passive: true });
         container.addEventListener('pointermove', (e) => {
           if (!lpTimer) return;
-          if (Math.abs(e.clientX - lpX) > 10 || Math.abs(e.clientY - lpY) > 10) clearLp();
+          if (Math.abs(e.clientX - lpX) > 16 || Math.abs(e.clientY - lpY) > 16) clearLp();
         }, { passive: true });
         container.addEventListener('pointerup', clearLp, { passive: true });
         container.addEventListener('pointercancel', clearLp, { passive: true });
@@ -4409,11 +4422,118 @@
         document.querySelectorAll('.nbtn').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
         syncDaysMultiBar();
         refreshTab();
+        scheduleSaveSession();
         if (t === 'quiz' && quizSession && document.getElementById('quizActive').style.display !== 'none') {
           requestAnimationFrame(resizeCanvas);
         }
       }
       document.querySelectorAll('.nbtn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+      // ========== 10-MINUTE SESSION PERSISTENCE ==========
+      const SESSION_KEY = 'voca2000_session_v1';
+      const SESSION_TTL = 10 * 60 * 1000;
+      let sessionSaveTimer = null;
+      function saveSession() {
+        try {
+          const snap = {
+            savedAt: Date.now(),
+            tab: (currentTab && currentTab !== 'quiz') ? currentTab : 'book',
+            scrollY: Math.round(window.scrollY || 0),
+            book: {
+              selected: [...bookView.selected],
+              hideEn: bookView.hideEn,
+              hideKo: bookView.hideKo,
+              showEx: bookView.showEx,
+              allMeanings: bookView.allMeanings,
+              onlyUn: bookView.onlyUn,
+              showSwiped: bookView.showSwiped,
+              shuffleIds: bookView.shuffleIds,
+              enMask: [...bookView.enMask],
+              koMask: [...bookView.koMask],
+              search: (document.getElementById('bookSearch').value || '')
+            },
+            my: {
+              hideEn: myView.hideEn,
+              hideKo: myView.hideKo,
+              showEx: myView.showEx,
+              allMeanings: myView.allMeanings,
+              shuffleIds: myView.shuffleIds,
+              showGrad: myView.showGrad,
+              search: (document.getElementById('mySearch').value || '')
+            },
+            wrong: {
+              flt: wrongView.flt,
+              hideKo: wrongView.hideKo,
+              showEx: wrongView.showEx
+            }
+          };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(snap));
+        } catch (_) {}
+      }
+      function scheduleSaveSession() {
+        clearTimeout(sessionSaveTimer);
+        sessionSaveTimer = setTimeout(saveSession, 350);
+      }
+      window.addEventListener('scroll', scheduleSaveSession, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') saveSession();
+      });
+      window.addEventListener('pagehide', saveSession);
+      window.addEventListener('beforeunload', saveSession);
+
+      function restoreSessionIfFresh() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (!raw) return false;
+          const s = JSON.parse(raw);
+          if (!s || !s.savedAt || (Date.now() - s.savedAt) > SESSION_TTL) {
+            localStorage.removeItem(SESSION_KEY);
+            return false;
+          }
+          if (s.book) {
+            bookView.selected = new Set((s.book.selected || []).filter(id => unitMap.has(id)));
+            bookView.hideEn = Boolean(s.book.hideEn);
+            bookView.hideKo = Boolean(s.book.hideKo);
+            bookView.showEx = Boolean(s.book.showEx);
+            bookView.allMeanings = Boolean(s.book.allMeanings);
+            bookView.onlyUn = Boolean(s.book.onlyUn);
+            bookView.showSwiped = Boolean(s.book.showSwiped);
+            bookView.shuffleIds = Array.isArray(s.book.shuffleIds) ? s.book.shuffleIds : null;
+            bookView.enMask = new Set(s.book.enMask || []);
+            bookView.koMask = new Set(s.book.koMask || []);
+            document.getElementById('bookSearch').value = s.book.search || '';
+          }
+          if (s.my) {
+            myView.hideEn = Boolean(s.my.hideEn);
+            myView.hideKo = Boolean(s.my.hideKo);
+            myView.showEx = Boolean(s.my.showEx);
+            myView.allMeanings = Boolean(s.my.allMeanings);
+            myView.shuffleIds = Array.isArray(s.my.shuffleIds) ? s.my.shuffleIds : null;
+            myView.showGrad = Boolean(s.my.showGrad);
+            document.getElementById('mySearch').value = s.my.search || '';
+          }
+          if (s.wrong) {
+            wrongView.flt = s.wrong.flt || 'all';
+            wrongView.hideKo = Boolean(s.wrong.hideKo);
+            wrongView.showEx = Boolean(s.wrong.showEx);
+          }
+          const targetTab = (s.tab && ['book', 'days', 'my', 'wrong'].includes(s.tab)) ? s.tab : 'book';
+          switchTab(targetTab);
+          if (s.scrollY > 0) {
+            // If book tab was scrolled down, ensure enough chunks are rendered before scrolling
+            if (targetTab === 'book') {
+              const estRows = Math.ceil(s.scrollY / 36) + 20;
+              while (bookView.rendered < bookView.filtered.length && bookView.rendered < estRows) {
+                appendBook(false);
+              }
+            }
+            requestAnimationFrame(() => window.scrollTo(0, s.scrollY));
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
 
       // ========== INIT ==========
       applyTheme();
@@ -4422,7 +4542,7 @@
       fillRangeSel('dRangeS', 'dRangeE');
       fillRangeSel('qRangeS', 'qRangeE');
       updateBadges();
-      renderBook();
+      if (!restoreSessionIfFresh()) renderBook();
 
       // Native Service Worker registration (NO beforeinstallprompt hijacking so Chrome natively shows "앱 설치"!)
       document.getElementById('btnForceReload').addEventListener('click', async () => {
@@ -4700,7 +4820,7 @@
           location.reload();
         });
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js?v=36', { scope: './', updateViaCache: 'none' })
+          navigator.serviceWorker.register('./sw.js?v=37', { scope: './', updateViaCache: 'none' })
             .then(reg => { try { reg.update(); } catch (_) {} })
             .catch(() => {});
         });
